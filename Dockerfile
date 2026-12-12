@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:25-alpine AS frontend
+FROM node:26-alpine AS frontend
 WORKDIR /f
 ARG APP_VERSION=dev
 ENV VITE_APP_VERSION=${APP_VERSION}
@@ -9,7 +9,7 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM golang:1.26.2-alpine AS gobuild
+FROM golang:1.27.5-alpine AS gobuild
 WORKDIR /src
 RUN apk add --no-cache ca-certificates git
 COPY go.mod go.sum ./
@@ -18,7 +18,7 @@ COPY . .
 COPY --from=frontend /f/dist ./frontend/dist
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
 
-FROM alpine:3.23
+FROM alpine:3.25
 RUN apk add --no-cache ca-certificates tzdata su-exec
 WORKDIR /app
 COPY --from=gobuild /out/server /app/server

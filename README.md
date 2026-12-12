@@ -17,8 +17,8 @@ Deze README is het startpunt (runbook, rollen, backups, API-conventies). Daarnaa
 
 ## Vereisten
 
-- **Go 1.25+** (in `go.mod` staat `toolchain go1.25.8`; oudere installs halen die toolchain zo nodig binnen)
-- **Node.js 24+** (frontend bouwen of `npm run dev`; de Docker-build gebruikt **Node 24**, zie `Dockerfile`)
+- **Go 1.27+** (in `go.mod` staat `toolchain go1.27.5`; oudere installs halen die toolchain zo nodig binnen)
+- **Node.js 26+** (frontend bouwen of `npm run dev`; de Docker-build gebruikt **Node 26**, zie `Dockerfile`)
 - **Docker** (optioneel: Postgres of volledige stack)
 
 ## Lokaal (alleen Postgres in Docker)

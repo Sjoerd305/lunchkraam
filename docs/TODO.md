@@ -87,7 +87,7 @@ Onderstaande PR’s zijn bewust **klein houdbaar per scope** zodat review en rol
 |------|--------|
 | **Doel** | Regressies vangen vóór Docker-build en deploy; sluit aan op “draft tot verify” uit coding standards. |
 | **Context** | [.github/workflows/deploy.yml](../.github/workflows/deploy.yml): verify-job draait o.a. `docker build` na compile. |
-| **Wijzigingen** | 1) In de `node:25-alpine`-stap: `npm ci && npm run lint && npm test` (Vitest). 2) Na checkout + `setup-go`: `go vet ./...`, daarna `go test ./... -count=1`, daarna `go build`. 3) Postgres-integratie: zonder `TEST_DATABASE_URL` blijft [internal/store/pending_import_reviews_merge_test.go](../internal/store/pending_import_reviews_merge_test.go) via `t.Skip` uitgesloten op GitHub-hosted — optioneel later service-container + secret toevoegen om die test ook in CI te draaien. |
+| **Wijzigingen** | 1) In de `node:26-alpine`-stap: `npm ci && npm run lint && npm test` (Vitest). 2) Na checkout + `setup-go`: `go vet ./...`, daarna `go test ./... -count=1`, daarna `go build`. 3) Postgres-integratie: zonder `TEST_DATABASE_URL` blijft [internal/store/pending_import_reviews_merge_test.go](../internal/store/pending_import_reviews_merge_test.go) via `t.Skip` uitgesloten op GitHub-hosted — optioneel later service-container + secret toevoegen om die test ook in CI te draaien. |
 | **Acceptatie** | Groene verify-workflow op `production` push / `workflow_dispatch`. |
 | **Risico** | Flaky tests → fixen; ontbrekende DB voor merge-test blijft bewust skipped tot jullie CI secrets uitbreiden. |
 | **Grootte** | Klein (YAML + eventueel kleine testfixes). |
