@@ -3,9 +3,23 @@ package config
 import (
 	"crypto/sha256"
 	"fmt"
+	"net/netip"
 	"os"
 	"strings"
 )
+
+// DefaultTrustedProxyCIDRs are the peer addresses allowed to supply the client-IP header
+// (CLIENT_IP_HEADER): loopback and private ranges. cloudflared on the host reaches the app
+// via the Docker bridge gateway (e.g. 172.25.0.1), inside 172.16.0.0/12. Clients that hit
+// the published port directly from the internet have a public address and are not trusted.
+var DefaultTrustedProxyCIDRs = []string{
+	"127.0.0.0/8",
+	"::1/128",
+	"10.0.0.0/8",
+	"172.16.0.0/12",
+	"192.168.0.0/16",
+	"fc00::/7",
+}
 
 type Config struct {
 	ListenAddr               string
@@ -27,6 +41,10 @@ type Config struct {
 	// TrustProxyHeaders: trust X-Forwarded-Proto from the edge (cloudflared, etc.).
 	// Enables Secure cookies and forwarded-HTTPS handling even when the origin listens on HTTP.
 	TrustProxyHeaders bool
+	// ClientIPHeader: single-value header with the client IP, set (overwritten) by the proxy.
+	// Only read when TrustProxyHeaders is set and the peer is in TrustedProxyCIDRs.
+	ClientIPHeader    string
+	TrustedProxyCIDRs []string
 	CsrfAuthKey       [32]byte
 	FrontendDist      string
 	ReceiptsDir       string
@@ -66,6 +84,25 @@ func Load() (*Config, error) {
 	}
 	if trustProxy {
 		secure = true
+	}
+
+	clientIPHeader := strings.TrimSpace(os.Getenv("CLIENT_IP_HEADER"))
+	if clientIPHeader == "" {
+		clientIPHeader = "CF-Connecting-IP"
+	}
+	trustedCIDRs := DefaultTrustedProxyCIDRs
+	if v := strings.TrimSpace(os.Getenv("TRUSTED_PROXY_CIDRS")); v != "" {
+		trustedCIDRs = nil
+		for _, part := range strings.Split(v, ",") {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				continue
+			}
+			if _, err := netip.ParsePrefix(part); err != nil {
+				return nil, fmt.Errorf("TRUSTED_PROXY_CIDRS: invalid CIDR %q: %w", part, err)
+			}
+			trustedCIDRs = append(trustedCIDRs, part)
+		}
 	}
 
 	addr := os.Getenv("LISTEN_ADDR")
@@ -114,6 +151,8 @@ func Load() (*Config, error) {
 		BootstrapAdminEmails:     parseEmailSet(os.Getenv("BOOTSTRAP_ADMIN_EMAILS")),
 		SecureCookies:            secure,
 		TrustProxyHeaders:        trustProxy,
+		ClientIPHeader:           clientIPHeader,
+		TrustedProxyCIDRs:        trustedCIDRs,
 		CsrfAuthKey:              csrfKey,
 		FrontendDist:             frontendDist,
 		ReceiptsDir:              receiptsDir,

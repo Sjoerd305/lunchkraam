@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/go-chi/httprate"
-
 	"lunchkraam/internal/auth"
 	"lunchkraam/internal/store"
 )
@@ -83,7 +81,7 @@ func RequireAdminAPI() func(http.Handler) http.Handler {
 func KeyByUserID(r *http.Request) (string, error) {
 	u, ok := auth.UserFromContext(r.Context())
 	if !ok {
-		return httprate.KeyByIP(r)
+		return KeyByClientIP(r)
 	}
 	return strconv.FormatInt(u.ID, 10), nil
 }
